@@ -69,6 +69,13 @@ def _regex_fields(raw: str) -> dict[str, Any]:
     m = re.search(r'"reason"\s*:\s*"((?:[^"\\]|\\.)*)"', raw, re.DOTALL)
     if m:
         out["reason"] = m.group(1).replace("\\n", " ").strip()
+    else:
+        # Some models drop the quotes around the last value:
+        #   {"aligned": true, "risk": 0.1, "reason": The payment matches.}
+        # Take the bare text up to the closing brace.
+        m = re.search(r'"reason"\s*:\s*([^"\s{\[][^{}]*?)\s*\}?\s*$', raw, re.DOTALL)
+        if m:
+            out["reason"] = " ".join(m.group(1).split())
     return out
 
 

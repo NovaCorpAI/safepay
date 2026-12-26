@@ -384,6 +384,62 @@ def agentpos_quote():
         return jsonify({"error": f"the store is not answering: {exc}"}), 502
 
 
+def _reasoning_model() -> str:
+    return Config.from_env().nebius_model
+
+
+def _studio_model() -> str:
+    return os.environ.get("NEBIUS_STUDIO_MODEL") or "nvidia/Nemotron-3.5-Super-VL"
+
+
+def _model_ids() -> set[str]:
+    """The model ids the provider serves right now (a free call, no tokens)."""
+    import requests as _rq
+    cfg = Config.from_env()
+    r = _rq.get(cfg.nebius_base_url.rstrip("/") + "/models",
+                headers={"Authorization": f"Bearer {cfg.nebius_api_key}"}, timeout=(5, 20))
+    r.raise_for_status()
+    return {str(m.get("id")) for m in (r.json().get("data") or [])}
+
+
+_HEALTH_CACHE: dict = {}
+_HEALTH_SECONDS = 300
+
+
+@app.get("/api/health")
+def health():
+    """Whether the models this deployment is configured for still exist.
+
+    The pages and the chain can answer while the reasoning check is dead: a
+    provider retiring a model makes every payment HOLD with "reasoning
+    unavailable" and nothing else looks wrong. This asks the provider for its
+    model list (cached five minutes) and answers 503 when a configured model
+    is gone, so the scheduled watch fails loudly.
+    """
+    now = time.time()
+    hit = _HEALTH_CACHE.get("v")
+    if hit and now - hit[0] < _HEALTH_SECONDS:
+        body = hit[1]
+    else:
+        wanted = {"reasoning": _reasoning_model(), "studio": _studio_model()}
+        model: dict = {"configured": wanted}
+        if not Config.from_env().nebius_live:
+            model["status"] = "skipped"      # no key: the reasoning check is off by design
+        else:
+            try:
+                ids = _model_ids()
+                gone = sorted(k for k, v in wanted.items() if v not in ids)
+                model["status"] = "missing" if gone else "ok"
+                if gone:
+                    model["missing"] = gone
+            except Exception as exc:  # the watch must report, never crash
+                model["status"] = "unreachable"
+                model["error"] = str(exc)[:200]
+        body = {"ok": model["status"] in ("ok", "skipped"), "model": model, "version": VERSION}
+        _HEALTH_CACHE["v"] = (now, body)
+    return jsonify(body), (200 if body["ok"] else 503)
+
+
 @app.get("/studio")
 def studio_page():
     return _page("studio")
@@ -438,7 +494,7 @@ def studio_llm():
                                 "what you could not determine.")
     # Ultra at medium effort: measured on the production chain it answered with
     # the true totals; Super at low effort was faster but invented figures.
-    body.update(model=os.environ.get("NEBIUS_STUDIO_MODEL") or "nvidia/Nemotron-3-Ultra-550b-a55b",
+    body.update(model=_studio_model(),
                 stream=True,
                 max_output_tokens=min(int(data.get("max_output_tokens") or 4000), 4000),
                 reasoning={"effort": os.environ.get("NEBIUS_STUDIO_EFFORT") or "medium"})

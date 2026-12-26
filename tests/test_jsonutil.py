@@ -36,3 +36,18 @@ def test_regex_fallback_on_broken_json():
 def test_raises_when_no_json():
     with pytest.raises(ValueError):
         loads_lenient("no json at all here")
+
+
+def test_unquoted_reason_is_recovered():
+    # Seen live from nvidia/Nemotron-3.5-Super-VL (Dec 2026): the last value
+    # arrives without its quotes, so the object is not JSON at all.
+    raw = ('{"aligned": true, "risk": 0.1, "reason": The payment to Notion Labs '
+           'matches the task, and shows no anomalous recipient.}')
+    out = loads_lenient(raw)
+    assert out["aligned"] is True and out["risk"] == 0.1
+    assert out["reason"] == "The payment to Notion Labs matches the task, and shows no anomalous recipient."
+
+
+def test_unquoted_reason_does_not_override_a_quoted_one():
+    raw = '{\n "aligned": false,\n "risk": 0.7,\n "reason": "goal\nmismatch"\n}'
+    assert loads_lenient(raw)["reason"].replace("\n", " ") == "goal mismatch"

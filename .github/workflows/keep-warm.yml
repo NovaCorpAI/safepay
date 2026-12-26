@@ -31,3 +31,13 @@ jobs:
         run: |
           body=$(curl -s -m 60 https://safepay.agentposhq.com/api/audit)
           echo "$body" | python3 -c "import sys,json; d=json.load(sys.stdin); print('chain ok:', d['ok'], 'links:', d['count']); sys.exit(0 if d['ok'] else 1)"
+      - name: The models still exist at the provider
+        # A provider can retire a model while every page keeps answering; then
+        # each payment holds with "reasoning unavailable" and nothing else
+        # looks wrong. /api/health asks the provider's model list.
+        run: |
+          for host in https://safepay.agentposhq.com https://safepay-ygzp.onrender.com; do
+            body=$(curl -s -m 60 "$host/api/health")
+            echo "$host: $body"
+            echo "$body" | python3 -c "import sys,json; sys.exit(0 if json.load(sys.stdin)['ok'] else 1)"
+          done

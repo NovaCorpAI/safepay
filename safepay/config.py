@@ -71,7 +71,7 @@ class Config:
             nebius_base_url=_getenv(
                 "NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1/"
             ),
-            nebius_model=_getenv("NEBIUS_MODEL", "nvidia/nemotron-3-super-120b-a12b"),
+            nebius_model=_getenv("NEBIUS_MODEL", "nvidia/Nemotron-3.5-Super-VL"),
             tavily_api_key=_getenv("TAVILY_API_KEY"),
             paypal_client_id=_getenv("PAYPAL_CLIENT_ID"),
             paypal_secret=_getenv("PAYPAL_SECRET"),
