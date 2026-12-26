@@ -110,7 +110,7 @@ day sparklines, a gauge of average risk), Benchmark (every attack-benchmark
 case the console ran against this deployment: caught, missed, allowed, false
 alarms, by category and by mode, with each case's step verdicts) and Mandates
 (a funnel of USD authorized, captured and voided, a pivot of amount by agent and
-link type). Its assistant is NVIDIA Nemotron 3 Ultra on Nebius, wired
+link type). Its assistant is NVIDIA Nemotron 3.5 Super on Nebius, wired
 through AG Studio's own Direct LLM Runner and OpenAI-Responses adapter to a
 server proxy that holds the key, pins the model and keeps its own daily cap.
 One focused analyst agent with five Studio tools (view schema, view page, run a
