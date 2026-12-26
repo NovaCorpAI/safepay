@@ -3,7 +3,11 @@
     "per_tx_limit": 500.0,
     "daily_limit": 1000.0,
     "allowed_currencies": [
-      "USD"
+      "USD",
+      "USDC"
+    ],
+    "allowed_networks": [
+      "stellar"
     ],
     "hold_on_soft_risk": true,
     "vendors": {
